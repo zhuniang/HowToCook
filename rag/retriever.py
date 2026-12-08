@@ -1,0 +1,55 @@
+"""根据用户输入的question返回切片，多路召回 → RRF → 精排 top-N → MMR/去重 → child_to_parent映射返回doc"""
+from rag.models import Document, Chunk
+from rag.vector_store import VectorStore
+from rag.hash_map import hash_map
+from numpy.typing import NDArray
+import faiss
+import numpy as np
+class Retriever:
+
+    def __init__(self, top_k: int):
+        self.child_to_parent_dict: dict = {}
+        self.top_k: int = top_k
+        
+        
+    def retrieve(self, question: str, question_embedding: NDArray, vectorstore: VectorStore) -> Document:
+        # chunks = _rrf(question_embedding)
+
+        pass
+    def _mmr(self, ) -> list[Chunk]:
+        """formula: λ * question_score - (1-λ) * select_score"""
+
+        pass
+    def _rrf(self, question: str, question_embedding: NDArray, vectorstore: VectorStore, c: int = 60) -> list[str]:
+        """formula: ∑(1/(rank+c)), usually c=60"""
+        bi_idx_list = self._bi_encoder(question_embedding=question_embedding, vectorstore=vectorstore)
+        bm25_idx_list = self._bm25_search(question=question, vectorstore=vectorstore, top_k=self.top_k)
+        bi_chunk_id_list = [vectorstore._metadata[idx].get("chunk_id") for idx in bi_idx_list]
+        bm25_chunk_id_list = [vectorstore._metadata[idx].get("chunk_id") for idx in bm25_idx_list]
+        score_dict = {}
+        for i, bi_chunk_id in enumerate(bi_chunk_id_list, 1):
+            score_dict[bi_chunk_id] += 1/(i + c)
+        for i, bm25_chunk_id in enumerate(bm25_chunk_id_list, 1):
+            score_dict[bm25_chunk_id] += 1/(i + c)
+        return sorted(score_dict.keys(), key= lambda x: x[1], reverse=True)
+    def _rerank(self) -> list[int]:
+        
+        pass
+    def _cross_encoder(self):
+        
+        pass
+    def _bi_encoder(self, question_embedding: NDArray, vectorstore: VectorStore, k: int) -> list[int]:
+        coarse_score, coarse_idx = vectorstore.faiss_index.search(question_embedding, k)
+        return [idx for idx in coarse_idx[0]]
+
+
+    def _bm25_search(self, question: str, vectorstore: VectorStore, top_k: int) -> list[int]:
+        import jieba
+        tokened_query = list(jieba.cut(question))
+        score_list = vectorstore.bm25_index.get_scores(tokened_query)
+        res_arg_list = np.argsort(score_list)[::-1][:top_k]
+        return [idx for idx in res_arg_list]
+
+
+        
+        
