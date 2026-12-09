@@ -8,9 +8,9 @@ from rank_bm25 import BM25Okapi
 @dataclass
 class VectorStore:
     index_path: str | Path = "./index"
-    faiss_index: faiss.Index = None
-    bm25_index: BM25Okapi = None
-    _chunks: list[Chunk] = field(default_factory=list)
+    faiss_index: faiss.Index | None = None
+    bm25_index: BM25Okapi | None = None
+    _chunks: list[str] = field(default_factory=list)
     _metadata: list[dict] = field(default_factory=list)
     dim: int = 0
 
