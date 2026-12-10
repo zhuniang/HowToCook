@@ -31,8 +31,7 @@ class DocumentParser:
             if not content:
                 print("File is null")
         except Exception as e:
-            print(f"Fail to read file. The reason is {e}")
-        
+            raise(ValueError(f"Fail to read file. The reason is {e}"))
         doc_id = str(uuid.uuid4())
         doc =  Document(
             content=content,

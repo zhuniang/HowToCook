@@ -13,7 +13,6 @@ class VectorStore:
     _chunks: list[str] = field(default_factory=list)
     _metadata: list[dict] = field(default_factory=list)
     dim: int = 0
-
     def __post_init__(self):
         self.index_path = Path(self.index_path)
         self.index_path.mkdir(exist_ok=True, parents=True)
@@ -26,6 +25,7 @@ class VectorStore:
             self.faiss_index = faiss.IndexFlatIP(self.dim)
         self.faiss_index.add(embedding)
         self._chunks.append(chunk.content)
+        chunk.metadata.update({"embedding": embedding})
         self._metadata.append(chunk.metadata)
         
     def save(self) -> None:
@@ -41,7 +41,7 @@ class VectorStore:
         faiss_path = self.index_path/"faiss.index"
         chunks_path = self.index_path/"chunk.pkl"
         metadata_path = self.index_path/"metadata.json"
-        if not(faiss_path.exists() and chunks_path.exists() and metadata_path.exists()) :
+        if not(faiss_path.exists() and chunks_path.exists() and metadata_path.exists()):
             return False
         self.faiss_index = faiss.read_index(str(faiss_path))
         with open(chunks_path, "rb") as f:
