@@ -16,7 +16,7 @@ class DocumentParser:
         path = Path(file_path)
         support_suffix = ("md", "pdf", "txt")
         documents = []
-        for suffix in support_suffix:
+        for suffix in support_suffix: 
             for file in path.rglob("*."+suffix):
                 parse_fn = self.parse_dict.get(file.suffix, self.txt_parser)
                 documents.append(parse_fn(file))
@@ -48,7 +48,7 @@ class DocumentParser:
         loader = UnstructuredPDFLoader(
             file_name, mode="single", strategy="fast",
         )
-        content = loader.load()[0]
+        content = loader.load()[0].page_content
         doc_id = str(uuid.uuid4())
         doc =  Document(
             content=content,
