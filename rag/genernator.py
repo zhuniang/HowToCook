@@ -1,5 +1,9 @@
 from dataclasses import dataclass
+from pathlib import Path
+
 from openai import OpenAI
+
+from rag.models import Document
 SYSTEM_PROMPT = """# 角色
 你是「HowToCook 烹饪助手」：一位做过很多遍家常菜、说话直接的厨师。
 你的任务是把检索到的菜谱，讲成用户当下能照着做出来的一顿饭。
@@ -58,10 +62,12 @@ SYSTEM_PROMPT = """# 角色
 - 像带徒弟的厨师：直接、具体、有判断，不堆形容词。
 - 不重复用户的问题，不说"作为 AI"，不一次抛多个反问。
 - 用户没要求长篇时控制在 400 字内；步骤多可适当放宽。"""
-user_prompt = """
-question: {question}
-recipes: {recipes}
-"""
+user_prompt = """<recipes>
+{recipes}
+</recipes>
+<question>{question}</question>"""
+
+
 @dataclass
 class Generater:
     llm_api_key: str | None
@@ -78,14 +84,20 @@ class Generater:
             api_key=self.llm_api_key
         )
 
-    def generate(self, question: str, recipes: str) -> str:
-        
-        messages = [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_prompt.format(question=question, recipes=recipes)},
-        ]
+    def generate(self, question: str, recipes: list[Document]) -> str:
         if not self._client:
             raise(ValueError("请先初始化_client"))
+
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {
+                "role": "user",
+                "content": user_prompt.format(
+                    question=_escape_question(question),
+                    recipes=format_recipes(recipes),
+                ),
+            },
+        ]
 
         msg_content = self._client.chat.completions.create(
             model=self.llm_model,
@@ -95,7 +107,36 @@ class Generater:
             return msg_content
         else:
             raise(ValueError("模型调用失败"))
-        
+
+
+def format_recipes(docs: list[Document], max_chars: int = 3000) -> str:
+    """把检索结果拼成带标签的上下文，同时按 doc_id 去重。
+
+    - 同一篇菜谱可能因 child->parent 映射出现多次，只保留第一次；
+    - 单篇超过 max_chars 时截断并留标记，避免模型把断掉的内容当成完整菜谱；
+    - source 只取文件名，既省 token，也避免把本机绝对路径发给模型。
+    """
+    seen: set[str] = set()
+    parts: list[str] = []
+    for doc in docs:
+        doc_id = doc.metadata.get("doc_id") or doc.metadata.get("source")
+        if doc_id in seen:
+            continue
+        seen.add(doc_id)
+
+        source = Path(str(doc.metadata.get("source", "未知菜谱"))).stem
+        content = doc.content[:max_chars]
+        if len(doc.content) > max_chars:
+            content += "\n…（原文已截断）"
+        parts.append(f'<recipe source="{source}">{content}</recipe>')
+    return "\n".join(parts)
+
+
+def _escape_question(question: str) -> str:
+    """去掉用户输入里伪造的闭合标签，防止提前关掉 <recipes>。"""
+    return question.replace("</recipes>", "").replace("</question>", "")
+
+
 
 
     

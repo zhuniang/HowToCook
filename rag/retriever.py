@@ -46,16 +46,22 @@ class Retriever:
         reranked_similarity_list: list[NDArray] = [
             np.ravel(hash_map.id_to_chunk_map[id].metadata["embedding"]) for id in reranked_id_list
         ]
-
+        reranked_doc_id: list[str] = [hash_map.child_to_parent_map[chunk_id] for chunk_id in reranked_id_list]
         embs: NDArray = np.asarray(reranked_similarity_list, dtype=np.float32)
-        np.clip(embs, 0.0, None, out=embs)
         q: NDArray = np.ravel(np.asarray(question_embedding, dtype=np.float32))
-        np.clip(q, 0.0, None, out=q)
         cosine_similarity_with_question: NDArray = embs @ q
         mutual_cosine_similarity: NDArray = embs @ embs.T
         selected: list[int] = []
+        blocked_idx_list: list = []
+        doc_id_map: dict[str, list] = {}
+        for i, doc_id in enumerate(reranked_doc_id):
+            if not doc_id_map.get(doc_id):
+                doc_id_map[doc_id] = [i]
+            else:
+                doc_id_map[doc_id].append(i)
+
         # 候选数少于 top_k 时只返回全部候选，并保证不重复选择
-        target = min(self.top_k, len(reranked_id_list))
+        target = min(self.top_k, len(doc_id_map))
 
         while len(selected) < target:
             if not selected:
@@ -63,9 +69,10 @@ class Retriever:
             else:
                 cosine_similarity_with_selected: NDArray = mutual_cosine_similarity[:, selected].max(axis=1)
                 mmr_score = self.mmr_lambda * cosine_similarity_with_question - (1-self.mmr_lambda) * cosine_similarity_with_selected
-                mmr_score[selected] = -np.inf
+                mmr_score[blocked_idx_list] = -np.inf
                 best_idx = int(np.argmax(mmr_score))
             selected.append(best_idx)
+            blocked_idx_list.extend(doc_id_map[reranked_doc_id[best_idx]])
         return [reranked_id_list[idx] for idx in selected]
 
     def _rrf(self, question: str, question_embedding: NDArray, vectorstore: VectorStore, c: int = 60) -> list[str]:
