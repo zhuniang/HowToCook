@@ -52,7 +52,7 @@ SYSTEM_PROMPT = """# 角色
 **关键点**
 - ...
 
-**参考菜谱**：菜名1、菜名2
+**参考菜谱**：菜名1、菜名2...
 
 # 语气
 - 像带徒弟的厨师：直接、具体、有判断，不堆形容词。
@@ -80,10 +80,9 @@ class Generater:
 
     def generate(self, question: str, recipes: str) -> str:
         
-        user_prompt.format(question=question, recipes=recipes)
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_prompt}
+            {"role": "user", "content": user_prompt.format(question=question, recipes=recipes)},
         ]
         if not self._client:
             raise(ValueError("请先初始化_client"))

@@ -7,11 +7,11 @@ class Chunker:
     def split(self, doc: Document) -> list[Chunk]:
         import uuid
         
-        file_path = doc.metadata.get("source", None)
-        if file_path:
-            file_path = Path(file_path)
+        source = doc.metadata.get("source", None)
+        # source 可能是 Path，也可能是 str（测试里直接传字符串），统一成 Path
+        file_path = Path(source) if source else None
         chunks = []
-        if isinstance(file_path, Path) and file_path.suffix == ".md":
+        if file_path is not None and file_path.suffix == ".md":
             from langchain_text_splitters import MarkdownHeaderTextSplitter
             headers_to_split_on = [
                 ("#", "h1"),
@@ -39,7 +39,8 @@ class Chunker:
                 add_start_index=True,
                 length_function=len,
             )
-            langchain_chunks = splitter.split_documents(doc.content)
+            # doc.content 是 str，只能用 split_text；split_documents 要求 Document 列表
+            langchain_chunks = splitter.split_text(doc.content)
             for chunk in langchain_chunks:
                 chunk_id = str(uuid.uuid4())
                 chunk_entity = Chunk(

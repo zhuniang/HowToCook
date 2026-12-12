@@ -1,8 +1,12 @@
+import sys
+
 from rag.pipeline import Pipeline
+
 
 def main():
     pipeline = Pipeline()
-    pipeline.build_index()
+    # 默认复用磁盘上的索引；菜谱有改动时用 `python main.py --rebuild` 强制重建
+    pipeline.build_index(force_rebuild="--rebuild" in sys.argv[1:])
 
     while True:
         try:

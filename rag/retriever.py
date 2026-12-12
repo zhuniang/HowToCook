@@ -84,6 +84,11 @@ class Retriever:
 
 
     def _bi_encoder(self, question_embedding: NDArray, vectorstore: VectorStore, k: int) -> tuple[NDArray, list[int]]:
+        if vectorstore.faiss_index is None:
+            raise RuntimeError(
+                "faiss_index 为 None：索引没有构建成功。"
+                "请先调用 Pipeline.build_index()，并确认菜谱目录路径正确。"
+            )
         query: NDArray = np.asarray(question_embedding, dtype=np.float32).reshape(1, -1)
         coarse_score, coarse_idx = vectorstore.faiss_index.search(query, k)
         # 结果不足 k 条时 faiss 用 -1 补齐，必须过滤掉
@@ -92,6 +97,11 @@ class Retriever:
 
     def _bm25_search(self, question: str, vectorstore: VectorStore, top_k: int) -> list[int]:
         import jieba
+        if vectorstore.bm25_index is None:
+            raise RuntimeError(
+                "bm25_index 为 None：请先调用 VectorStore._build_bm25_index()"
+                "（Pipeline.build_index 会自动构建）。"
+            )
         tokened_query = list(jieba.cut(question))
         score_list = vectorstore.bm25_index.get_scores(tokened_query)
         res_arg_list = np.argsort(score_list)[::-1][:top_k]
