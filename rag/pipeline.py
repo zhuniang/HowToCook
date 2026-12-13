@@ -75,6 +75,6 @@ class Pipeline:
             )
         final_answer = self.generater.generate(
             question=question,
-            recipes="\n\n".join(doc.content for doc in recipes),
+            recipes=recipes,
         )
         return final_answer

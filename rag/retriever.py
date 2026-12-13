@@ -21,7 +21,7 @@ class Retriever:
         self.child_to_parent_dict: dict = {}
         self.top_k: int = top_k
         self.mmr_lambda: float = 0.7
-        
+
     def retrieve(self, question: str, question_embedding: NDArray, vectorstore: VectorStore, crossencoderrerank: CrossEncoderRerank) -> list[Document]:
         coarse_id_list = self._rrf(question=question, question_embedding=question_embedding, vectorstore=vectorstore)
         coarse_chunk_content_list: list[str] = [hash_map.id_to_chunk_map[id].content for id in coarse_id_list]
