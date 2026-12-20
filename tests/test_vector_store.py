@@ -1,5 +1,5 @@
 
-from rag.vector_store import VectorStore
+from rag.stores.vector_store import VectorStore
 from test_embedder import test_embedder
 from rag.models import Chunk
 def test_vector_store():

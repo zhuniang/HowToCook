@@ -5,7 +5,7 @@ from rag.document_parser import DocumentParser
 from rag.embedder import Embedder
 from rag.genernator import Generater
 from rag.retriever import Retriever
-from rag.vector_store import VectorStore
+from rag.stores.vector_store import VectorStore
 
 
 class Pipeline:

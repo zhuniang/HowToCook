@@ -8,7 +8,7 @@ from numpy.typing import NDArray
 
 from rag.hash_map import hash_map
 from rag.models import Document, Chunk
-from rag.vector_store import VectorStore
+from rag.stores.vector_store import VectorStore
 
 if TYPE_CHECKING:
     # 只用于类型标注：避免 import Retriever 时加载 sentence_transformers / CrossEncoder
@@ -74,7 +74,7 @@ class Retriever:
             selected.append(best_idx)
             blocked_idx_list.extend(doc_id_map[reranked_doc_id[best_idx]])
         return [reranked_id_list[idx] for idx in selected]
-
+ 
     def _rrf(self, question: str, question_embedding: NDArray, vectorstore: VectorStore, c: int = 60) -> list[str]:
         """formula: ∑(1/(rank+c)), usually c=60"""
         coarse_score_list, bi_idx_list = self._bi_encoder(question_embedding=question_embedding, vectorstore=vectorstore, k=self.top_k*3)

@@ -17,7 +17,7 @@ from rag.embedder import Embedder
 from rag.hash_map import hash_map
 from rag.models import Chunk, Document
 from rag.retriever import Retriever
-from rag.vector_store import VectorStore
+from rag.stores.vector_store import VectorStore
 
 QUESTION = "红烧肉怎么做才好吃"
 

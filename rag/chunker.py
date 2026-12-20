@@ -24,7 +24,12 @@ class Chunker:
                 chunk_id = str(uuid.uuid4())
                 chunk_entity = Chunk(
                     content=chunk.page_content,
-                    metadata={**chunk.metadata, "chunk_id": chunk_id},
+                    metadata={
+                        **chunk.metadata,
+                        "chunk_id": chunk_id,
+                        "source": str(source) if source else "",
+                        "doc_id": doc.metadata.get("doc_id"),
+                    },
                 )
                 hash_map.id_to_chunk_map.update({chunk_id: chunk_entity})
                 hash_map.child_to_parent_map.update({chunk_id: doc.metadata.get("doc_id")})
@@ -45,7 +50,12 @@ class Chunker:
                 chunk_id = str(uuid.uuid4())
                 chunk_entity = Chunk(
                     content=chunk.page_content,
-                    metadata={**chunk.metadata, "chunk_id": chunk_id},
+                    metadata={
+                        **chunk.metadata,
+                        "chunk_id": chunk_id,
+                        "source": str(source) if source else "",
+                        "doc_id": doc.metadata.get("doc_id"),
+                    },
                 )
                 hash_map.id_to_chunk_map.update({chunk_id: chunk_entity})
                 hash_map.child_to_parent_map.update({chunk_id: doc.metadata.get("doc_id")})
